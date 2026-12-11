@@ -1,3 +1,7 @@
+$ terraform version
+Terraform v1.9.8
+$ grep -m1 version envs/dev/.terraform.lock.hcl
+  version     = "2.3.0"
 $ terraform show -json tfplan > plan.json
 EXIT=0
 $ python tests/plan_assert.py --plan envs/dev/plan.json

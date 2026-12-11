@@ -34,12 +34,12 @@ locals {
   )
 
   policy_spec = {
-    require_mfa      = var.require_mfa
-    command_audit    = true
+    require_mfa       = var.require_mfa
+    command_audit     = true
     session_recording = true
-    bastion_port     = var.bastion_port
-    admin_cidrs      = sort(var.admin_cidrs)
-    rules            = local.authorization_rules
+    bastion_port      = var.bastion_port
+    admin_cidrs       = sort(var.admin_cidrs)
+    rules             = local.authorization_rules
   }
 }
 

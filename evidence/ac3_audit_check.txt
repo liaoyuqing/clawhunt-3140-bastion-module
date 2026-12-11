@@ -14,12 +14,12 @@ exit
 Connection to bastion closed.
 SESSION_EXIT=0
 --- audit list ---
-SESSION=opsadmin-1797008659-42 COMMANDS=3 RECORDING=/var/log/bastion/opsadmin-1797008659-42.typescript BYTES=427
+SESSION=opsadmin-1797011498-42 COMMANDS=3 RECORDING=/var/log/bastion/opsadmin-1797011498-42.typescript BYTES=427
 AUDIT_EXIT=0
 PASS audit list reports COMMANDS=3
 PASS session recording present (BYTES=427)
 PASS recording contains the executed commands
-PASS audit session id recorded: opsadmin-1797008659-42
+PASS audit session id recorded: opsadmin-1797011498-42
 
 SUMMARY passed=4 failed=0
 EXIT=0

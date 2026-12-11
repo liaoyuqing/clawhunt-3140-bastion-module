@@ -33,16 +33,16 @@ locals {
 }
 
 resource "alicloud_bastionhost_instance" "bastion" {
-  license_code          = var.license_code
-  plan_code             = var.plan_code
-  storage               = var.storage
-  bandwidth             = var.bandwidth
-  description           = "${var.name_prefix} managed bastion"
-  vswitch_id            = var.vswitch_id
-  security_group_ids    = concat([alicloud_security_group.sg_bastion.id], var.security_group_ids)
-  enable_public_access  = var.enable_public_access
-  public_white_list     = var.enable_public_access ? var.admin_cidrs : []
-  tags                  = var.tags
+  license_code         = var.license_code
+  plan_code            = var.plan_code
+  storage              = var.storage
+  bandwidth            = var.bandwidth
+  description          = "${var.name_prefix} managed bastion"
+  vswitch_id           = var.vswitch_id
+  security_group_ids   = concat([alicloud_security_group.sg_bastion.id], var.security_group_ids)
+  enable_public_access = var.enable_public_access
+  public_white_list    = var.enable_public_access ? var.admin_cidrs : []
+  tags                 = var.tags
 }
 
 resource "alicloud_bastionhost_host_group" "app_hosts" {

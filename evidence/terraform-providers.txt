@@ -1,0 +1,10 @@
+$ terraform providers
+
+Providers required by configuration:
+.
+├── provider[registry.terraform.io/aliyun/alicloud] ~> 2.3
+└── module.bastion
+    ├── provider[registry.terraform.io/aliyun/alicloud] ~> 2.3
+    └── provider[terraform.io/builtin/terraform]
+
+EXIT=0

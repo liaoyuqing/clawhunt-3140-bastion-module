@@ -31,13 +31,21 @@ cap() {
 }
 
 echo '== terraform fmt / init / validate / plan =='
-cap "$EV/terraform-fmt.txt" "$ROOT/envs/dev" "$TF_BIN" fmt -check -recursive
+# fmt runs from the repository root so every module and fixture is covered,
+# not just the envs/dev subtree.
+cap "$EV/terraform-fmt.txt" "$ROOT" "$TF_BIN" fmt -check -recursive
+cap "$EV/terraform-version.txt" "$ROOT" "$TF_BIN" version
 cap "$EV/terraform-init.txt" "$ROOT/envs/dev" "$TF_BIN" init -input=false -no-color
+cap "$EV/terraform-providers.txt" "$ROOT/envs/dev" "$TF_BIN" providers
 cap "$EV/terraform-validate.txt" "$ROOT/envs/dev" "$TF_BIN" validate -no-color
 cap "$EV/terraform-plan.txt" "$ROOT/envs/dev" "$TF_BIN" plan -input=false -no-color -out=tfplan
 
 echo '== structured plan asserts =='
 {
+  printf '$ terraform version\n'
+  ( cd "$ROOT/envs/dev" && "$TF_BIN" version | head -1 )
+  printf '$ grep -m1 version envs/dev/.terraform.lock.hcl\n'
+  ( cd "$ROOT" && grep -m1 version envs/dev/.terraform.lock.hcl )
   printf '$ terraform show -json tfplan > plan.json\n'
   ( cd "$ROOT/envs/dev" && "$TF_BIN" show -json tfplan > plan.json )
   printf 'EXIT=%s\n' "$?"

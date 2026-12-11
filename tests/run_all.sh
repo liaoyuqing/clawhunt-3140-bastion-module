@@ -9,8 +9,8 @@ PYTHON="${PYTHON:-python3}"
 
 step() { echo ""; echo "=== $* ==="; }
 
-step "terraform fmt -check"
-( cd "$ROOT/envs/dev" && "$TF_BIN" fmt -check -recursive ) || exit 1
+step "terraform fmt -check (repository root, all modules and fixtures)"
+( cd "$ROOT" && "$TF_BIN" fmt -check -recursive ) || exit 1
 
 step "terraform init / validate / plan / plan_assert"
 ( cd "$ROOT/envs/dev" \

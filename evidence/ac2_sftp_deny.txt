@@ -9,7 +9,7 @@ Warning: Permanently added '[bastion]:60022' (ED25519) to the list of known host
 EXIT=0
 --- uploaded files inside the simulated bastion ---
 ls: cannot access '/tmp/ac2_readonly.txt': No such file or directory
--rw-r--r-- 1 opsadmin opsadmin 12 Dec 11 17:04 /tmp/ac2_admin.txt
+-rw-r--r-- 1 opsadmin opsadmin 12 Dec 11 17:51 /tmp/ac2_admin.txt
 PASS ops_readonly upload rejected (EXIT=1)
 PASS denial message contains Permission denied
 PASS ops_admin upload accepted (EXIT=0)

@@ -38,9 +38,18 @@ evidence/            真实命令输出（text 日志 + 逐条对应的 PNG 图�
 ## 3. 依赖与版本
 
 - Terraform >= 1.5.0（使用 `terraform_data` 与 `optional()` 对象属性）。
-- `aliyun/alicloud` provider `~> 2.3`（本交付实测 2.3.0）。
+- `aliyun/alicloud` provider `~> 2.3`，由 `envs/dev/.terraform.lock.hcl` 钉住 **2.3.0**（lock 文件已随仓库提交，plan 与断言都在 2.3.0 上跑出）。
 - 行为仿真需要 Docker（Linux 容器）；脚本在 Linux、macOS、Git Bash 下均可运行。
 - Python 3.8+（`tests/plan_assert.py` 只用标准库）。
+
+首次 `terraform init` **需要联网**从 registry 下载 provider（约 200 MB）；本仓库不带 provider 二进制。
+离线环境可先在一台联网机器执行 `terraform providers mirror ./mirror`，再把
+`provider_installation` 的 `filesystem_mirror` 指向该目录。本交付的日志是在预置镜像下生成的，
+因此 `terraform-init.txt` 里带 `(unauthenticated)` 字样；联网 init 装到的仍是 lock 钉住的 2.3.0，
+只是多一段校验和验证输出。
+
+提交的 lock 记录的是 `windows_amd64` 校验和。在 Linux / macOS 上首次 init 若提示 checksum 不匹配，
+先执行 `terraform providers lock -platform=linux_amd64 -platform=windows_amd64`（需联网）再 init。
 
 本机 `terraform` 不在 PATH 时，用绝对路径调用，例如 `$HOME/bin/terraform`。
 
@@ -49,10 +58,12 @@ evidence/            真实命令输出（text 日志 + 逐条对应的 PNG 图�
 ### 4.1 plan 与结构化断言（证据链 1）
 
 ```bash
+# 先在整个仓库根做格式检查（覆盖 modules/ 与 tests/ 下所有 .tf，而不只是 envs/dev 子树）
+terraform fmt -check -recursive
+
 cd envs/dev
 terraform init -input=false
 terraform validate
-terraform fmt -check -recursive
 terraform plan -input=false -out=tfplan
 terraform show -json tfplan > plan.json
 python3 ../../tests/plan_assert.py --plan plan.json
@@ -131,7 +142,9 @@ bash tests/gen-evidence.sh     # 跑同一套检查，并把真实输出写回 e
 
 | 文件 | 内容 | 对应 AC |
 | --- | --- | --- |
-| `terraform-fmt.txt` / `terraform-init.txt` / `terraform-validate.txt` | 真实命令输出与退出码 | 全部 |
+| `terraform-fmt.txt` | 仓库根 `fmt -check -recursive`，`EXIT=0` | 全部 |
+| `terraform-version.txt` / `terraform-providers.txt` | Terraform 1.9.8；provider 约束 `~> 2.3` | 全部 |
+| `terraform-init.txt` / `terraform-validate.txt` | 真实命令输出与退出码，init 装到 2.3.0 | 全部 |
 | `terraform-plan.txt` | plan 摘要与资源列表 | 全部 |
 | `plan-assert.txt` | 38 条断言逐条 PASS | 全部 |
 | `plan-assert-negative.txt` | 反向 fixture 的 5 条 FAIL | AC1–AC4 |
@@ -150,7 +163,7 @@ bash tests/gen-evidence.sh     # 跑同一套检查，并把真实输出写回 e
 | `evidence/ac2-sftp-deny.png` | `ops_readonly` 上传 `Permission denied` `EXIT=1`、`ops_admin` 上传 `EXIT=0`、堡垒机上只读文件不存在 | AC2 |
 | `evidence/ac3-audit.png` | 一次三名命令的运维会话、审计列表 `COMMANDS=3`、录像 `BYTES` 与四条 PASS | AC3 |
 | `evidence/ac4-mfa-deny.png` | 正确 TOTP `LOGIN_OK`、错误 TOTP `DENIED`、未绑定 TOTP 用户 `DENIED` | AC4 |
-| `evidence/plan-assert.png` | `terraform validate` 通过 + 38 条断言 `Summary: 38 passed, 0 failed` | 全部 |
+| `evidence/plan-assert.png` | `terraform show -json` + 38 条断言 `Summary: 38 passed, 0 failed` | 全部 |
 
 这些 PNG 是把同一目录下对应 `.txt` 文本日志的真实输出按终端样式渲染成的图片，
 **不是桌面截屏，也不是云控制台截屏**；每张图顶部都有一条横幅写明
