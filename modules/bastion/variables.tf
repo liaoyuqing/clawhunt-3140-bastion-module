@@ -173,3 +173,15 @@ variable "tags" {
   type        = map(string)
   default     = {}
 }
+variable "host_share_key_name" {
+  description = "Name of the host share key attached to the database host accounts."
+  type        = string
+  default     = "memberspace-admin-share"
+}
+
+variable "host_share_private_key" {
+  description = "Key material for the host share key. Empty by default: supply it with TF_VAR_host_share_private_key at apply time so no key material lives in the repository."
+  type        = string
+  sensitive   = true
+  default     = ""
+}

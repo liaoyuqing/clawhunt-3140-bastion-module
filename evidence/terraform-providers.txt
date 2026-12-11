@@ -3,8 +3,9 @@ $ terraform providers
 Providers required by configuration:
 .
 ├── provider[registry.terraform.io/aliyun/alicloud] ~> 2.3
-└── module.bastion
-    ├── provider[registry.terraform.io/aliyun/alicloud] ~> 2.3
+├── module.bastion
+│   └── provider[registry.terraform.io/aliyun/alicloud] ~> 2.3
+└── module.bastion_controls
     └── provider[terraform.io/builtin/terraform]
 
 EXIT=0

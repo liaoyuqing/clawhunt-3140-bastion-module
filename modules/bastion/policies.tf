@@ -1,9 +1,11 @@
 locals {
   sg_name = "${var.name_prefix}-sg-bastion"
 
-  # Authorization matrix consumed by docs/authorization-matrix.md, plan_assert.py
-  # and the post-apply conformance check. alicloud provider 2.3.x does not expose
-  # bastion policy resources, so the matrix is planned as a versioned spec object.
+  # Authorization matrix consumed by docs/authorization-matrix.md, plan_assert.py,
+  # modules/bastion_controls (which sends it to the OpenAPI at apply time) and the
+  # post-apply conformance check. alicloud provider 2.3.x exposes no bastion
+  # policy resource, so the module exports the spec and the controls module
+  # turns it into real CreatePolicy/AddPolicyRule calls.
   authorization_rules = concat(
     [for g in var.readonly_allowed_host_groups : {
       user_group    = "ops_readonly"
@@ -63,8 +65,6 @@ resource "alicloud_security_group_rule" "bastion_ingress" {
   description       = "Managed bastion access from an approved admin CIDR"
 }
 
-# The provider has no bastion policy resource; this planned object is the
-# machine-checkable source of truth asserted by tests/plan_assert.py.
-resource "terraform_data" "bastion_policy_spec" {
-  input = local.policy_spec
-}
+# No bastion policy resource exists in provider 2.3.x. The spec is exported and
+# applied by modules/bastion_controls (local-exec -> Bastionhost OpenAPI), and
+# asserted by tests/plan_assert.py and tests/assert_control_payloads.py.

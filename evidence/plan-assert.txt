@@ -23,6 +23,8 @@ PASS hosts attached to expected groups
 PASS users attached to expected groups
 PASS ops_readonly bound only to allowed host groups
 PASS ops_admin bound to app_hosts and data_ops
+PASS host share key planned once
+PASS share key attached only to data_ops host accounts
 PASS policy spec planned
 PASS policy spec requires MFA
 PASS policy spec enables command audit
@@ -44,5 +46,5 @@ PASS audit archive format asr
 PASS root output bastion_policy_spec present
 PASS root output bastion_audit_spec present
 
-Summary: 38 passed, 0 failed
+Summary: 40 passed, 0 failed
 EXIT=0

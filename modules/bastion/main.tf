@@ -132,3 +132,20 @@ resource "alicloud_bastionhost_host_group_account_user_group_attachment" "admin"
   host_group_id      = local.host_group_ids[each.value]
   host_account_names = distinct([for k, h in local.all_hosts : h.account_name if h.group == each.value])
 }
+
+# Host share key: it is attached only to the data_ops host accounts, which
+# ops_readonly is not authorized to reach (readonly is bound to app_hosts only).
+# ops_readonly therefore has no share-key path, while ops_admin keeps the
+# PostgreSQL forwarding route to data_ops.
+resource "alicloud_bastionhost_host_share_key" "admin" {
+  instance_id         = local.instance_id
+  host_share_key_name = var.host_share_key_name
+  private_key         = var.host_share_private_key
+}
+
+resource "alicloud_bastionhost_host_account_share_key_attachment" "data_ops" {
+  for_each          = local.data_ops_hosts
+  instance_id       = local.instance_id
+  host_share_key_id = alicloud_bastionhost_host_share_key.admin.host_share_key_id
+  host_account_id   = alicloud_bastionhost_host_account.host[each.key].id
+}

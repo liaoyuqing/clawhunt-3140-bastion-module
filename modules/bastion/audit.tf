@@ -13,9 +13,8 @@ locals {
 }
 
 # Command audit, session recording and the 180-day retention are bastion-side
-# settings that alicloud provider 2.3.x does not model. The settings below are
-# planned and asserted; docs/audit-export.md lists the exact console/OpenAPI
-# steps applied after terraform apply and the export-before-destroy procedure.
-resource "terraform_data" "bastion_audit_spec" {
-  input = local.audit_settings
-}
+# settings that alicloud provider 2.3.x does not model. This module exports the
+# settings; modules/bastion_controls sends them to the OpenAPI during apply, and
+# tests/plan_assert.py plus tests/assert_control_payloads.py assert both the spec
+# and the rendered request body. docs/audit-export.md covers the export-before-
+# destroy procedure.

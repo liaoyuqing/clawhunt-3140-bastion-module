@@ -1,0 +1,28 @@
+$ python tests/assert_control_payloads.py --plan envs/dev/plan.json
+PASS policy spec planned in module.bastion_controls
+PASS audit spec planned in module.bastion_controls
+PASS policy request starts with CreatePolicy
+PASS one AddPolicyRule per matrix row
+PASS policy payload enforces two-factor
+PASS policy payload pins the spec sha256
+PASS group ids resolved by name at apply time
+PASS ops_readonly x app_hosts rule rendered
+PASS ops_readonly file_upload false
+PASS ops_readonly file_download false
+PASS ops_readonly SSH 22
+PASS ops_admin SSH 22 to app_hosts
+PASS ops_admin PostgreSQL 5432 to data_ops
+PASS database forwarding keeps file transfer off
+PASS CreatePolicy rule for ops_readonly disables file transfer
+PASS group ids sent as JSON arrays
+PASS ModifyInstanceTwoFactor enables 2FA
+PASS audit payload pins the spec sha256
+PASS command audit requested
+PASS session recording requested
+PASS retention >= 180 days
+PASS archive targets the backups bucket
+PASS monthly asr archive schedule
+PASS ModifyInstanceAuditConfig switches rendered
+
+Summary: 24 passed, 0 failed
+EXIT=0

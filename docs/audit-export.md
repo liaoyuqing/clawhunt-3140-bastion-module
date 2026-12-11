@@ -3,9 +3,11 @@
 本文件描述命令审计、会话录像、180 天保留、每月导出到 `backups` 桶 `audit/` 前缀，
 以及**实例释放前先导出**的取证步骤。
 
-## 1. 审计期望态（Terraform 计划对象）
+## 1. 审计期望态（spec + apply 时 OpenAPI）
 
-`modules/bastion/audit.tf` 输出 `bastion_audit_spec`，`plan_assert.py` 断言：
+`modules/bastion/audit.tf` 导出 `bastion_audit_spec`；`modules/bastion_controls` 在 apply 时
+调用 `ModifyInstanceAuditConfig` 发送同一份 spec；`tests/plan_assert.py` 与
+`tests/assert_control_payloads.py` 分别断言 spec 与请求体：
 
 | 设置 | 值 | 断言行 |
 | --- | --- | --- |
@@ -19,13 +21,15 @@
 
 保留期必须大于导出周期：180 天远大于 30 天，避免记录在导出前被清理。
 
-## 2. apply 之后在客户账号内完成设置
+## 2. apply 时发送的请求（控制台兜底步骤）
 
-`aliyun/alicloud` provider 2.3.x 没有审计与授权规则资源，以下设置在 apply 后由运维在
-客户账号内完成（控制台或 OpenAPI，二者等价）：
+provider 2.3.x 没有审计资源，`modules/bastion_controls` 的 `local-exec` 在 apply 时按 spec
+发送 `ModifyInstanceAuditConfig`（`apply_security_controls=true` 时）。如需在控制台补做，
+等价步骤与字段如下：
 
-1. 打开实例的**命令审计**与**会话录像**开关。
-2. 把**审计保留期**设为 180 天，与 `audit_retention_days` 一致。
+1. 打开实例的**命令审计**与**会话录像**开关（请求字段 `EnableCommandAudit`、
+   `EnableSessionRecording`）。
+2. 把**审计保留期**设为 180 天（`RetentionDays`），与 `audit_retention_days` 一致。
 3. 配置**每月导出**：目标桶 `backups`，前缀 `audit/`，格式 `asr`，周期与
    `0 2 1 * *` 对齐；导出任务使用客户账号内的 RAM 角色，只授予该桶
    `audit/` 前缀的写入权限。

@@ -17,7 +17,7 @@ AC1 | negative_control | check turns red when the switch is flipped | NEGATIVE C
 AC2 | negative_control | check turns red when the switch is flipped | NEGATIVE CONTROL OK | evidence/ac2-negative-control.txt
 AC3 | negative_control | check turns red when the switch is flipped | NEGATIVE CONTROL OK | evidence/ac3-negative-control.txt
 AC4 | negative_control | check turns red when the switch is flipped | NEGATIVE CONTROL OK | evidence/ac4-negative-control.txt
-ALL | terraform_plan_resources | expected resource count | Plan: 26 to add | evidence/terraform-plan.txt
-ALL | structured_plan_asserts | all pass | 38 passed, 0 failed | evidence/plan-assert.txt
+ALL | terraform_plan_resources | expected resource count | Plan: 28 to add | evidence/terraform-plan.txt
+ALL | structured_plan_asserts | all pass | 40 passed, 0 failed | evidence/plan-assert.txt
 ALL | negative_fixture | asserts fail on the broken fixture | 5 FAIL lines, exit=1 | evidence/plan-assert-negative.txt
 AC1 | wildcard_admin_cidrs | rejected by variable validation | variable validation error, exit=1 | evidence/negative-cidr.txt

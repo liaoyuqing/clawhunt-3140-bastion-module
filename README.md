@@ -1,7 +1,9 @@
 # 会员空间平台 · 堡垒机模块（modules/bastion）
 
 托管堡垒机（Alibaba Cloud Bastionhost）的 Terraform 模块：实例、应用子网、安全组、
-主机组与用户组、授权矩阵、会话审计与每月归档。附带可复现的验证脚本与真实运行证据。
+主机组与用户组、授权矩阵、会话审计与每月归档。provider 未建模的三类控制项（授权规则、
+双因素、审计配置）由 `modules/bastion_controls` 在 apply 时调用 OpenAPI 落地，也能在
+离线环境渲染并断言请求体。附带可复现的验证脚本与真实运行证据。
 
 ## 1. 模块创建什么
 
@@ -16,19 +18,21 @@
 | `alicloud_bastionhost_user_group` | `ops_admin` / `ops_readonly` | 运维用户组 |
 | `alicloud_bastionhost_user` + `_attachment` | `bastion_users` | 用户与用户组绑定 |
 | `alicloud_bastionhost_host_group_account_user_group_attachment` | `readonly` / `admin` | 用户组 x 主机组授权绑定 |
-| `terraform_data.bastion_policy_spec` | `policies.tf` | 文件传输、MFA、协议/端口矩阵的计划对象 |
-| `terraform_data.bastion_audit_spec` | `audit.tf` | 命令审计、录像、180 天保留、月归档的计划对象 |
+| `alicloud_bastionhost_host_share_key` + `_attachment` | `main.tf` | 主机共享密钥只挂在 data_ops 账户（ops_readonly 无权访问该组） |
+| `terraform_data.bastion_policy_spec` | `modules/bastion_controls` | 授权矩阵 + 双因素：apply 时 local-exec 调 `CreatePolicy` / `AddPolicyRule` / `ModifyInstanceTwoFactor` |
+| `terraform_data.bastion_audit_spec` | `modules/bastion_controls` | 审计配置：apply 时 local-exec 调 `ModifyInstanceAuditConfig`（命令审计、录像、180 天、月归档） |
 
 `envs/dev` 是调用示例：虚构 VPC/vSwitch/许可码与虚构账号口令，只用于 `terraform plan`。
 
 ## 2. 目录结构
 
 ```text
-modules/bastion/     versions.tf variables.tf main.tf policies.tf audit.tf outputs.tf
-envs/dev/            main.tf（调用示例 + provider 配置）
-docs/                authorization-matrix.md audit-export.md
+modules/bastion/          versions.tf variables.tf main.tf policies.tf audit.tf outputs.tf
+modules/bastion_controls/ versions.tf variables.tf main.tf apply_controls.py（渲染 + OpenAPI 调用）
+envs/dev/                 main.tf（调用示例 + provider 配置 + 控制项开关）
+docs/                     authorization-matrix.md audit-export.md control-api-mapping.md
 docs/checks/         ac-states.log（固定字段的 AC 状态表，由 ac_states.py 生成）
-tests/               plan_assert.py ac_states.py gen-evidence.sh ac1_sg_deny.sh … ac4_mfa_deny.sh
+tests/               plan_assert.py assert_control_payloads.py render_dry_run.py ac_states.py gen-evidence.sh ac1_sg_deny.sh … ac4_mfa_deny.sh
 tests/negative/      plan_assert 反向 fixture（改坏开关，断言必须变红）
 tests/negative_cidr/ 任意来源 CIDR 的反向 fixture（变量校验直接拒绝）
 tests/sim/           Docker 行为仿真（sshd + PAM/TOTP + iptables + 会话录像）
@@ -40,7 +44,7 @@ evidence/            真实命令输出（text 日志 + 逐条对应的 PNG 图�
 - Terraform >= 1.5.0（使用 `terraform_data` 与 `optional()` 对象属性）。
 - `aliyun/alicloud` provider `~> 2.3`，由 `envs/dev/.terraform.lock.hcl` 钉住 **2.3.0**（lock 文件已随仓库提交，plan 与断言都在 2.3.0 上跑出）。
 - 行为仿真需要 Docker（Linux 容器）；脚本在 Linux、macOS、Git Bash 下均可运行。
-- Python 3.8+（`tests/plan_assert.py` 只用标准库）。
+- Python 3.8+（`tests/plan_assert.py`、`tests/assert_control_payloads.py`、`modules/bastion_controls/apply_controls.py` 只用标准库）。
 
 首次 `terraform init` **需要联网**从 registry 下载 provider（约 200 MB）；本仓库不带 provider 二进制。
 离线环境可先在一台联网机器执行 `terraform providers mirror ./mirror`，再把
@@ -69,8 +73,14 @@ terraform show -json tfplan > plan.json
 python3 ../../tests/plan_assert.py --plan plan.json
 ```
 
-预期输出：`Plan: 26 to add, 0 to change, 0 to destroy.`（3 台主机、3 个主机账户、3 条主机绑定、2 个主机组、3 条授权绑定、1 个实例、2 个用户、2 条用户绑定、2 个用户组、1 个安全组、2 条入站规则、2 个计划对象），plan_assert 输出 38 条 `PASS`，
-以 `Summary: 38 passed, 0 failed` 结束，退出码 0。
+预期输出：`Plan: 28 to add, 0 to change, 0 to destroy.`（3 台主机、3 个主机账户、3 条主机绑定、2 个主机组、3 条授权绑定、1 个实例、2 个用户、2 条用户绑定、2 个用户组、1 个安全组、2 条入站规则、1 个共享密钥、1 条共享密钥挂载、2 个控制项对象），plan_assert 输出 40 条 `PASS`，以 `Summary: 40 passed, 0 failed` 结束，退出码 0。
+
+接着离线断言控制项请求体：
+
+```bash
+python3 ../../tests/assert_control_payloads.py --plan plan.json   # Summary: 24 passed, 0 failed
+python3 ../../tests/render_dry_run.py --plan plan.json             # 走与 local-exec 相同的 dry-run 路径
+```
 
 `envs/dev` 的 provider 使用虚构凭证且只做 plan，不会访问客户云账号；
 真正 apply 前把凭证改为环境变量 `ALICLOUD_ACCESS_KEY` / `ALICLOUD_SECRET_KEY`，
@@ -126,11 +136,12 @@ NEGATIVE=1 bash tests/ac4_mfa_deny.sh     # 关闭 MFA：无 TOTP 也能登录�
 ### 4.4 一键复跑
 
 ```bash
-bash tests/run_all.sh          # 只跑检查，失败即退出非 0
-bash tests/gen-evidence.sh     # 跑同一套检查，并把真实输出写回 evidence/ 与 docs/checks/
+bash tests/run_all.sh             # 只跑检查，失败即退出非 0
+bash tests/gen-evidence.sh        # 跑同一套检查，并把真实输出写回 evidence/ 与 docs/checks/
+bash tests/gen-evidence.sh --skip-ac   # 只重建 terraform/控制项证据，保留已渲染的 AC 图
 ```
 
-依次执行 fmt/init/validate/plan/plan_assert、两个反向 fixture、四条 AC 仿真与四条反向对照；
+依次执行 fmt/init/validate/plan/plan_assert、控制项请求体渲染与断言、两个反向 fixture、四条 AC 仿真与四条反向对照；
 任一步失败即退出非 0。需要 `terraform` 在 PATH，或设置 `TF_BIN` 指向 terraform 可执行文件；
 `gen-evidence.sh` 另需 Docker（行为仿真）与 Python（断言、状态表）。
 
@@ -146,7 +157,9 @@ bash tests/gen-evidence.sh     # 跑同一套检查，并把真实输出写回 e
 | `terraform-version.txt` / `terraform-providers.txt` | Terraform 1.9.8；provider 约束 `~> 2.3` | 全部 |
 | `terraform-init.txt` / `terraform-validate.txt` | 真实命令输出与退出码，init 装到 2.3.0 | 全部 |
 | `terraform-plan.txt` | plan 摘要与资源列表 | 全部 |
-| `plan-assert.txt` | 38 条断言逐条 PASS | 全部 |
+| `plan-assert.txt` | 40 条断言逐条 PASS | 全部 |
+| `control-payloads.txt` | 24 条请求体断言逐条 PASS（授权规则、双因素、审计） | AC2、AC3、AC4 |
+| `control-render.txt` | 与 local-exec 同参数的 dry-run 渲染，生成两份请求体 | AC2、AC3、AC4 |
 | `plan-assert-negative.txt` | 反向 fixture 的 5 条 FAIL | AC1–AC4 |
 | `negative-cidr.txt` | 任意来源 CIDR 被变量校验拒绝 | AC1 |
 | `ac1_sg_deny.txt` | 外部/管理网络 `nc` 命令、退出码、iptables 规则 | AC1 |
@@ -163,7 +176,7 @@ bash tests/gen-evidence.sh     # 跑同一套检查，并把真实输出写回 e
 | `evidence/ac2-sftp-deny.png` | `ops_readonly` 上传 `Permission denied` `EXIT=1`、`ops_admin` 上传 `EXIT=0`、堡垒机上只读文件不存在 | AC2 |
 | `evidence/ac3-audit.png` | 一次三名命令的运维会话、审计列表 `COMMANDS=3`、录像 `BYTES` 与四条 PASS | AC3 |
 | `evidence/ac4-mfa-deny.png` | 正确 TOTP `LOGIN_OK`、错误 TOTP `DENIED`、未绑定 TOTP 用户 `DENIED` | AC4 |
-| `evidence/plan-assert.png` | `terraform show -json` + 38 条断言 `Summary: 38 passed, 0 failed` | 全部 |
+| `evidence/plan-assert.png` | `terraform show -json` + 40 条断言 `Summary: 40 passed, 0 failed` | 全部 |
 
 这些 PNG 是把同一目录下对应 `.txt` 文本日志的真实输出按终端样式渲染成的图片，
 **不是桌面截屏，也不是云控制台截屏**；每张图顶部都有一条横幅写明
@@ -187,22 +200,31 @@ bash tests/gen-evidence.sh     # 跑同一套检查，并把真实输出写回 e
 - **本机仿真环境**：AC1–AC4 的行为证据来自 `tests/sim` 的 Docker 沙箱。它在容器内运行
   真实 sshd、PAM/TOTP、iptables 与 `script(1)` 录像，但**不是**客户云账号里的托管堡垒机。
 - **Terraform 期望态**：`terraform validate` 与 `terraform plan` 的断言（安全组、主机组、
-  用户组、授权绑定、文件传输/MFA/审计计划对象）是本机真实执行结果。
+  用户组、授权绑定、控制项 spec 与请求体）是本机真实执行结果；请求体断言不需要网络或凭据。
 - **真实客户云账号**：托管堡垒机实例、授权规则、MFA、审计保留与 `ossutil` 导出均需在
   客户账号执行；本交付没有客户云账号，**未做云端实测**，正文与证据中已逐条标注。
 
-## 7. provider 2.3.x 的能力缺口与 apply 后步骤
+## 7. provider 2.3.x 的能力缺口与控制项落地方式
 
-`aliyun/alicloud` 2.3.x 没有 bastionhost 授权规则（policy）、实例级 MFA、审计保留/导出、
-数据库资产资源。模块的处理方式：
+`terraform providers schema -json` 在 2.3.0 上只列出 15 个 bastionhost 资源（instance、host、
+host_account、host_group、user、user_group、各类 attachment、host_share_key），没有授权规则
+（policy）、实例级 MFA、审计配置资源。这是 provider 能力边界，不是遗漏。
 
-- 安全组、主机组、用户组、主机与用户绑定、用户组 x 主机组授权绑定用真实资源落地；
-- 文件传输开关、MFA、协议/端口矩阵、审计保留与月归档用 `terraform_data` 计划对象承载，
-  由 `tests/plan_assert.py` 断言期望态；
-- apply 之后按 `docs/authorization-matrix.md` 与 `docs/audit-export.md` 在客户账号内完成
-  对应配置，并再次 plan 确认期望态未被改动。
+模块的处理方式：
 
-这是本交付已知的、由 provider 能力决定的范围边界，不是遗漏。
+- 安全组、`public_white_list`、主机组、用户组、主机与用户绑定、用户组 x 主机组授权绑定
+  用真实资源落地，plan 即锁定 AC1 的入口与 `ops_readonly` 的主机组范围；
+- 主机共享密钥只挂在 `data_ops` 的账户上，而 `ops_readonly` 只被授权 `app_hosts`，
+  因此只读用户没有共享密钥通道；
+- 授权规则、双因素、审计配置由 `modules/bastion_controls` 的两个 `terraform_data` 承载：
+  apply 时 `local-exec` 调用 `apply_controls.py`，按 spec 渲染请求并签名发往 Bastionhost
+  OpenAPI（2019-12-09）；`apply_security_controls=false`（默认）只渲染不发请求，设为 `true`
+  才真正发送；
+- 渲染器与 `--apply` 共用同一条代码路径；`tests/assert_control_payloads.py` 离线逐字段断言
+  请求体（24 条），`tests/render_dry_run.py` 用与 provisioner 相同的命令行跑 dry-run，
+  产物在 `.bastion-controls/`（已 git-ignore）；
+- 操作与参数映射见 `docs/control-api-mapping.md`；参数名以目标账号的 OpenAPI 版本为准，
+  首次 apply 前先看 dry-run 生成的请求体。
 
 ## 8. 备选方案：单台加固跳板机（仅文档，本单不实现）
 
@@ -216,8 +238,9 @@ bash tests/gen-evidence.sh     # 跑同一套检查，并把真实输出写回 e
 
 ## 9. 回滚与安全注意事项
 
-- 授权规则与安全组可在 Terraform 中回退到上一提交后 apply；计划的文件传输/MFA/审计设置
-  需要同步回退到客户账号。
+- 安全组与授权绑定可在 Terraform 中回退到上一提交后 apply；授权规则、双因素与审计配置
+  需要同步在客户账号内回退（把 `apply_security_controls` 设回 `false` 只会停止发送请求，
+  不会撤销已创建的对象）。
 - **实例释放前必须先导出审计记录**，顺序与核验步骤见 `docs/audit-export.md`。
 - 不要把真实凭证、客户名称或个人信息写进本仓库；示例中的 ID、CIDR 与口令均为虚构测试数据。
 - `host_account_password` 与 `bastion_users[].password` 是敏感变量，生产环境请从凭证托管

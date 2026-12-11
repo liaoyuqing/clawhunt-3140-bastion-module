@@ -52,3 +52,11 @@ output "bastion_policy_spec" {
 output "bastion_audit_spec" {
   value = module.bastion.bastion_audit_spec
 }
+module "bastion_controls" {
+  source = "../../modules/bastion_controls"
+
+  instance_id = module.bastion.instance_id
+  policy_spec = module.bastion.bastion_policy_spec
+  audit_spec  = module.bastion.bastion_audit_spec
+  region      = "cn-hangzhou"
+}

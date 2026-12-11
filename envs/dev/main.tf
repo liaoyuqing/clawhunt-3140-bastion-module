@@ -20,6 +20,18 @@ provider "alicloud" {
   skip_region_validation = true
 }
 
+variable "apply_security_controls" {
+  description = "false renders the control requests offline (dry-run); true sends them to the Bastionhost OpenAPI during apply."
+  type        = bool
+  default     = false
+}
+
+variable "python_bin" {
+  description = "Python interpreter used by the control local-exec provisioner."
+  type        = string
+  default     = "python"
+}
+
 module "bastion" {
   source = "../../modules/bastion"
 
@@ -79,6 +91,21 @@ output "bastion_audit_spec" {
   value = module.bastion.bastion_audit_spec
 }
 
+
+module "bastion_controls" {
+  source = "../../modules/bastion_controls"
+
+  instance_id             = module.bastion.instance_id
+  policy_spec             = module.bastion.bastion_policy_spec
+  audit_spec              = module.bastion.bastion_audit_spec
+  region                  = "cn-hangzhou"
+  apply_security_controls = var.apply_security_controls
+  python_bin              = var.python_bin
+}
+
+output "control_mode" {
+  value = var.apply_security_controls ? "apply" : "dry-run"
+}
 output "admin_cidrs" {
   value = module.bastion.bastion_policy_spec.admin_cidrs
 }

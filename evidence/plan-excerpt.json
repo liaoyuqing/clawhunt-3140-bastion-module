@@ -135,6 +135,11 @@
         "session_recording": true
       }
     },
+    "control_mode": {
+      "sensitive": false,
+      "type": "string",
+      "value": "dry-run"
+    },
     "sg_bastion_id": {
       "sensitive": false
     }

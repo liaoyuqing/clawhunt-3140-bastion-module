@@ -20,6 +20,10 @@ step "terraform init / validate / plan / plan_assert"
   && "$TF_BIN" show -json tfplan > plan.json \
   && "$PYTHON" ../../tests/plan_assert.py --plan plan.json ) || exit 1
 
+step "control payloads: rendered request bodies must match the matrix"
+( cd "$ROOT" && "$PYTHON" tests/assert_control_payloads.py --plan envs/dev/plan.json ) || exit 1
+( cd "$ROOT" && "$PYTHON" tests/render_dry_run.py --plan envs/dev/plan.json ) || exit 1
+
 step "negative fixture: contract knobs must turn assertions red"
 ( cd "$ROOT/tests/negative" \
   && "$TF_BIN" init -input=false -no-color >/dev/null \

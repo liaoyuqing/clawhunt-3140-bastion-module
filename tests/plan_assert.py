@@ -114,6 +114,7 @@ def main():
     user_group_names = sorted((changes[x].get("after") or {}).get("user_group_name") for x in changes if "alicloud_bastionhost_user_group." in x)
     c.check(user_group_names == ["ops_admin", "ops_readonly"], "user groups ops_admin and ops_readonly", str(user_group_names))
 
+    local_host_keys = sorted(addr.split('["')[1].rstrip('"]') for addr in changes if "alicloud_bastionhost_host.host[" in addr)
     host_att = sorted(addr.split('["')[1].rstrip('"]') for addr in changes if "alicloud_bastionhost_host_attachment.host[" in addr)
     expected_hosts = ["app_hosts:app_app-01", "app_hosts:app_app-02", "data_ops:data_pg-core"]
     c.check(host_att == expected_hosts, "hosts attached to expected groups", str(host_att))
@@ -125,6 +126,12 @@ def main():
     c.check(ro_att == ["ops_readonly:%s" % g for g in readonly_groups], "ops_readonly bound only to allowed host groups", str(ro_att))
     admin_att = sorted(addr.split('["')[1].rstrip('"]') for addr in changes if "host_group_account_user_group_attachment.admin[" in addr)
     c.check(admin_att == ["ops_admin:app_hosts", "ops_admin:data_ops"], "ops_admin bound to app_hosts and data_ops", str(admin_att))
+
+    share_keys = [addr for addr in changes if "alicloud_bastionhost_host_share_key." in addr]
+    c.check(len(share_keys) == 1, "host share key planned once", str(share_keys))
+    share_att = sorted(addr.split('["')[1].rstrip('"]') for addr in changes if "alicloud_bastionhost_host_account_share_key_attachment." in addr)
+    data_only = sorted(k for k in local_host_keys if k.startswith("data_"))
+    c.check(share_att == data_only, "share key attached only to data_ops host accounts", str(share_att))
 
     spec = None
     for addr, ch in changes.items():

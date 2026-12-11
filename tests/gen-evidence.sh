@@ -2,12 +2,19 @@
 # Regenerate every file under evidence/ in one run.
 #
 # Usage:
-#   PATH=/path/to/terraform:$PATH bash tests/gen-evidence.sh
+#   PATH=/path/to/terraform:$PATH bash tests/gen-evidence.sh [--skip-ac]
+#
+# --skip-ac regenerates only the terraform/plan/control evidence and leaves the
+# Docker-based AC logs and their rendered images untouched.
 #
 # Each output file starts with the command line that produced it and ends with
 # the real exit code, so the log can be checked against the assertion lines.
 # Evidence chain 1 (terraform fmt/init/validate/plan + structured asserts) needs
 # only terraform and python; evidence chain 2 (AC1-AC4) needs Docker.
+SKIP_AC=0
+for arg in "$@"; do
+  [ "$arg" = "--skip-ac" ] && SKIP_AC=1
+done
 set -u
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 EV="$ROOT/evidence"
@@ -79,7 +86,18 @@ echo '== negative fixture: wildcard admin_cidrs =='
 } > "$EV/negative-cidr.txt" 2>&1
 tail -3 "$EV/negative-cidr.txt"
 
+echo '== control request bodies (offline render + field asserts) =='
+cap "$EV/control-payloads.txt" "$ROOT" "$PYTHON" tests/assert_control_payloads.py --plan envs/dev/plan.json
+{
+  printf '$ %s tests/render_dry_run.py --plan envs/dev/plan.json\n' "$PYTHON"
+  ( cd "$ROOT" && "$PYTHON" tests/render_dry_run.py --plan envs/dev/plan.json )
+  printf 'EXIT=%s\n' "$?"
+} > "$EV/control-render.txt" 2>&1
+tail -1 "$EV/control-render.txt"
+
 echo '== AC1-AC4 behavior simulation =='
+if [ "$SKIP_AC" -eq 0 ]; then
+
 cap "$EV/ac1_sg_deny.txt" "$ROOT" bash tests/ac1_sg_deny.sh
 cap "$EV/ac2_sftp_deny.txt" "$ROOT" bash tests/ac2_sftp_deny.sh
 cap "$EV/ac3_audit_check.txt" "$ROOT" bash tests/ac3_audit_check.sh
@@ -90,6 +108,8 @@ cap "$EV/ac1-negative-control.txt" "$ROOT" env NEGATIVE=1 bash tests/ac1_sg_deny
 cap "$EV/ac2-negative-control.txt" "$ROOT" env NEGATIVE=1 bash tests/ac2_sftp_deny.sh
 cap "$EV/ac3-negative-control.txt" "$ROOT" env NEGATIVE=1 bash tests/ac3_audit_check.sh
 cap "$EV/ac4-negative-control.txt" "$ROOT" env NEGATIVE=1 bash tests/ac4_mfa_deny.sh
+
+fi
 
 echo '== AC state log =='
 "$PYTHON" "$ROOT/tests/ac_states.py"

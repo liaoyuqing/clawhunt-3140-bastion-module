@@ -11,5 +11,6 @@ crash.log
 Thumbs.db
 # Local plan artifacts (evidence/plan.json is committed on purpose)
 /envs/dev/plan.json
+/.bastion-controls/
 /tests/negative/plan.json
 /tests/negative_cidr/plan.json

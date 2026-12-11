@@ -78,6 +78,14 @@ Terraform will perform the following actions:
       + protocol_name     = "SSH"
     }
 
+  # module.bastion.alicloud_bastionhost_host_account_share_key_attachment.data_ops["data_pg-core"] will be created
+  + resource "alicloud_bastionhost_host_account_share_key_attachment" "data_ops" {
+      + host_account_id   = (known after apply)
+      + host_share_key_id = (known after apply)
+      + id                = (known after apply)
+      + instance_id       = (known after apply)
+    }
+
   # module.bastion.alicloud_bastionhost_host_attachment.host["app_hosts:app_app-01"] will be created
   + resource "alicloud_bastionhost_host_attachment" "host" {
       + host_group_id = (known after apply)
@@ -151,6 +159,16 @@ Terraform will perform the following actions:
       + id                 = (known after apply)
       + instance_id        = (known after apply)
       + user_group_id      = (known after apply)
+    }
+
+  # module.bastion.alicloud_bastionhost_host_share_key.admin will be created
+  + resource "alicloud_bastionhost_host_share_key" "admin" {
+      + host_share_key_id        = (known after apply)
+      + host_share_key_name      = "memberspace-admin-share"
+      + id                       = (known after apply)
+      + instance_id              = (known after apply)
+      + private_key_finger_print = (known after apply)
+        # (1 unchanged attribute hidden)
     }
 
   # module.bastion.alicloud_bastionhost_instance.bastion will be created
@@ -293,10 +311,10 @@ Terraform will perform the following actions:
       + type                   = "ingress"
     }
 
-  # module.bastion.terraform_data.bastion_audit_spec will be created
+  # module.bastion_controls.terraform_data.bastion_audit_spec will be created
   + resource "terraform_data" "bastion_audit_spec" {
-      + id     = (known after apply)
-      + input  = {
+      + id               = (known after apply)
+      + input            = {
           + audit_retention_days = 180
           + command_audit        = true
           + export               = {
@@ -307,13 +325,18 @@ Terraform will perform the following actions:
             }
           + session_recording    = true
         }
-      + output = (known after apply)
+      + output           = (known after apply)
+      + triggers_replace = {
+          + mode        = "dry-run"
+          + region      = "cn-hangzhou"
+          + spec_sha256 = "2183c3972cc8da497fb9077ef15f48dc2267e544670cf014f354e0414acb2569"
+        }
     }
 
-  # module.bastion.terraform_data.bastion_policy_spec will be created
+  # module.bastion_controls.terraform_data.bastion_policy_spec will be created
   + resource "terraform_data" "bastion_policy_spec" {
-      + id     = (known after apply)
-      + input  = {
+      + id               = (known after apply)
+      + input            = {
           + admin_cidrs       = [
               + "192.0.2.0/24",
               + "203.0.113.0/24",
@@ -349,10 +372,15 @@ Terraform will perform the following actions:
             ]
           + session_recording = true
         }
-      + output = (known after apply)
+      + output           = (known after apply)
+      + triggers_replace = {
+          + mode        = "dry-run"
+          + region      = "cn-hangzhou"
+          + spec_sha256 = "b61af2472655562e2e7347b453828adec914c843020ac5e16fc7f10eac204116"
+        }
     }
 
-Plan: 26 to add, 0 to change, 0 to destroy.
+Plan: 28 to add, 0 to change, 0 to destroy.
 
 Changes to Outputs:
   + admin_cidrs         = [
@@ -407,6 +435,7 @@ Changes to Outputs:
         ]
       + session_recording = true
     }
+  + control_mode        = "dry-run"
   + sg_bastion_id       = (known after apply)
 
 ─────────────────────────────────────────────────────────────────────────────
