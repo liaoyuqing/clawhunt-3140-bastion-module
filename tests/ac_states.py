@@ -80,8 +80,9 @@ rows.append(("AC2", "ops_readonly_file_on_bastion", "absent",
              "evidence/ac2_sftp_deny.txt"))
 
 ac3 = read("ac3_audit_check.txt")
+cmd_count = last_value(r"COMMANDS=(\d+)", ac3)
 rows.append(("AC3", "command_count", "3",
-             f"COMMANDS={last_value(r'COMMANDS=(\d+)', ac3)}",
+             f"COMMANDS={cmd_count}",
              "evidence/ac3_audit_check.txt"))
 rows.append(("AC3", "session_recording", "non-empty",
              f"BYTES={last_value(r'BYTES=(\d+)', ac3)}",

@@ -19,7 +19,7 @@ set -u
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 EV="$ROOT/evidence"
 TF_BIN="${TF_BIN:-terraform}"
-PYTHON="${PYTHON:-python3}"
+PYTHON="${PYTHON:-python}"
 mkdir -p "$EV"
 
 # cap <evidence-file> <workdir> <command...>

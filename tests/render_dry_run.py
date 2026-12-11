@@ -35,8 +35,11 @@ def run(kind, spec, out_dir):
            "--out-dir", str(out_dir)]
     print("$ python modules/bastion_controls/apply_controls.py --kind %s --mode dry-run" % kind)
     proc = subprocess.run(cmd, env=env, cwd=str(ROOT), text=True, capture_output=True)
-    sys.stdout.write(proc.stdout)
-    sys.stderr.write(proc.stderr)
+    # Keep machine-specific absolute paths out of the committed evidence.
+    out = proc.stdout.replace(str(out_dir), ".bastion-controls").replace(str(ROOT) + os.sep, "")
+    err = proc.stderr.replace(str(out_dir), ".bastion-controls").replace(str(ROOT) + os.sep, "")
+    sys.stdout.write(out)
+    sys.stderr.write(err)
     print("CHILD_EXIT=%d" % proc.returncode)
     return proc.returncode
 

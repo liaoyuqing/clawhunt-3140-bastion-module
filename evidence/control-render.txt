@@ -1,10 +1,10 @@
 $ python tests/render_dry_run.py --plan envs/dev/plan.json
 $ python modules/bastion_controls/apply_controls.py --kind policy --mode dry-run
-RENDERED kind=policy requests=5 out=E:\AI接单\Clawhunt-4\delivery\work\3140\repo\.bastion-controls\policy-requests.json
+RENDERED kind=policy requests=5 out=.bastion-controls\policy-requests.json
 DRY-RUN policy: 5 request(s) rendered, nothing sent
 CHILD_EXIT=0
 $ python modules/bastion_controls/apply_controls.py --kind audit --mode dry-run
-RENDERED kind=audit requests=1 out=E:\AI接单\Clawhunt-4\delivery\work\3140\repo\.bastion-controls\audit-requests.json
+RENDERED kind=audit requests=1 out=.bastion-controls\audit-requests.json
 DRY-RUN audit: 1 request(s) rendered, nothing sent
 CHILD_EXIT=0
 RENDERED_FILE policy-requests.json exists=True
