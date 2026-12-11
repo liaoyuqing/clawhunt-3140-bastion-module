@@ -81,7 +81,9 @@ resource "alicloud_bastionhost_host_account" "host" {
   host_id           = alicloud_bastionhost_host.host[each.key].id
   host_account_name = each.value.account_name
   protocol_name     = "SSH"
-  password          = var.host_account_password
+  # only send a password when the caller supplied one; an empty value means
+  # the account is created with a rotated secret injected after apply
+  password = coalesce(var.host_account_password, null)
 }
 
 resource "alicloud_bastionhost_user_group" "ops_admin" {
@@ -102,7 +104,7 @@ resource "alicloud_bastionhost_user" "user" {
   user_name    = each.value.user_name
   display_name = each.value.display_name
   source       = "Local"
-  password     = each.value.password
+  password     = coalesce(each.value.password, null)
   comment      = "Managed by modules/bastion"
 }
 
