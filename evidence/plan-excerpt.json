@@ -1,0 +1,177 @@
+{
+  "outputs": {
+    "admin_cidrs": {
+      "sensitive": false,
+      "type": [
+        "list",
+        "string"
+      ],
+      "value": [
+        "192.0.2.0/24",
+        "203.0.113.0/24"
+      ]
+    },
+    "bastion_audit_spec": {
+      "sensitive": false,
+      "type": [
+        "object",
+        {
+          "audit_retention_days": "number",
+          "command_audit": "bool",
+          "export": [
+            "object",
+            {
+              "bucket": "string",
+              "format": "string",
+              "prefix": "string",
+              "schedule": "string"
+            }
+          ],
+          "session_recording": "bool"
+        }
+      ],
+      "value": {
+        "audit_retention_days": 180,
+        "command_audit": true,
+        "export": {
+          "bucket": "backups",
+          "format": "asr",
+          "prefix": "audit/",
+          "schedule": "0 2 1 * *"
+        },
+        "session_recording": true
+      }
+    },
+    "bastion_instance_id": {
+      "sensitive": false
+    },
+    "bastion_policy_spec": {
+      "sensitive": false,
+      "type": [
+        "object",
+        {
+          "admin_cidrs": [
+            "list",
+            "string"
+          ],
+          "bastion_port": "number",
+          "command_audit": "bool",
+          "require_mfa": "bool",
+          "rules": [
+            "tuple",
+            [
+              [
+                "object",
+                {
+                  "file_download": "bool",
+                  "file_upload": "bool",
+                  "host_group": "string",
+                  "port": "number",
+                  "protocol": "string",
+                  "user_group": "string"
+                }
+              ],
+              [
+                "object",
+                {
+                  "file_download": "bool",
+                  "file_upload": "bool",
+                  "host_group": "string",
+                  "port": "number",
+                  "protocol": "string",
+                  "user_group": "string"
+                }
+              ],
+              [
+                "object",
+                {
+                  "file_download": "bool",
+                  "file_upload": "bool",
+                  "host_group": "string",
+                  "port": "number",
+                  "protocol": "string",
+                  "user_group": "string"
+                }
+              ]
+            ]
+          ],
+          "session_recording": "bool"
+        }
+      ],
+      "value": {
+        "admin_cidrs": [
+          "192.0.2.0/24",
+          "203.0.113.0/24"
+        ],
+        "bastion_port": 60022,
+        "command_audit": true,
+        "require_mfa": true,
+        "rules": [
+          {
+            "file_download": false,
+            "file_upload": false,
+            "host_group": "app_hosts",
+            "port": 22,
+            "protocol": "SSH",
+            "user_group": "ops_readonly"
+          },
+          {
+            "file_download": true,
+            "file_upload": true,
+            "host_group": "app_hosts",
+            "port": 22,
+            "protocol": "SSH",
+            "user_group": "ops_admin"
+          },
+          {
+            "file_download": false,
+            "file_upload": false,
+            "host_group": "data_ops",
+            "port": 5432,
+            "protocol": "PostgreSQL",
+            "user_group": "ops_admin"
+          }
+        ],
+        "session_recording": true
+      }
+    },
+    "sg_bastion_id": {
+      "sensitive": false
+    }
+  },
+  "sg_bastion_ingress": [
+    {
+      "cidr_ip": "192.0.2.0/24",
+      "port_range": "60022/60022",
+      "type": "ingress",
+      "policy": "accept"
+    },
+    {
+      "cidr_ip": "203.0.113.0/24",
+      "port_range": "60022/60022",
+      "type": "ingress",
+      "policy": "accept"
+    }
+  ],
+  "instance": {
+    "vswitch_id": "vsw-fictional-app-01",
+    "enable_public_access": true,
+    "public_white_list": [
+      "192.0.2.0/24",
+      "203.0.113.0/24"
+    ],
+    "plan_code": "cloudbastion",
+    "bandwidth": "10",
+    "storage": "2",
+    "description": "memberspace-dev managed bastion"
+  },
+  "host_groups": [
+    "app_hosts",
+    "data_ops"
+  ],
+  "user_groups": [
+    "ops_admin",
+    "ops_readonly"
+  ],
+  "resource_count": 26
+}

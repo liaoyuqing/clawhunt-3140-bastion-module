@@ -1,0 +1,58 @@
+﻿Initializing the backend...
+Initializing modules...
+- bastion in ..\..\modules\bastion
+Initializing provider plugins...
+- terraform.io/builtin/terraform is built in to Terraform
+- Finding aliyun/alicloud versions matching "~> 2.3"...
+- Installing aliyun/alicloud v2.3.0...
+- Installed aliyun/alicloud v2.3.0 (unauthenticated)
+Terraform has created a lock file .terraform.lock.hcl to record the provider
+selections it made above. Include this file in your version control repository
+so that Terraform can guarantee to make the same selections by default when
+you run "terraform init" in the future.
+
+
+Warning: Incomplete lock file information for providers
+
+Due to your customized provider installation methods, Terraform was forced to
+calculate lock file checksums locally for the following providers:
+  - aliyun/alicloud
+
+The current .terraform.lock.hcl file only includes checksums for
+windows_amd64, so Terraform running on another platform will fail to install
+these providers.
+
+To calculate additional checksums for another platform, run:
+  terraform providers lock -platform=linux_amd64
+(where linux_amd64 is the platform to generate)
+Terraform has been successfully initialized!
+
+You may now begin working with Terraform. Try running "terraform plan" to see
+any changes that are required for your infrastructure. All Terraform commands
+should now work.
+
+If you ever set or change modules or backend configuration for Terraform,
+rerun this command to reinitialize your working directory. If you forget, other
+commands will detect it and remind you to do so if necessary.
+Releasing state lock. This may take a few moments...
+terraform.exe : 
+At line:16 char:10
++ $out2 += & $tf plan -input=false -no-color 2>&1 | Out-String
++          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Error: Invalid value for variable
+
+  on main.tf line 26, in module "bastion":
+  26:   admin_cidrs  = ["0.0.0.0/0"]
+    ├────────────────
+    │ var.admin_cidrs is list of string with 1 element
+
+admin_cidrs must be a non-empty list of explicit CIDR blocks; 0.0.0.0/0 and
+::/0 are not allowed.
+
+This was checked by the validation rule at
+..\..\modules\bastion\variables.tf:62,3-13.
+
+PLAN_EXIT=1

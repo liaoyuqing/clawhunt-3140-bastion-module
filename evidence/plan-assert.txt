@@ -1,0 +1,42 @@
+﻿PASS sg_bastion ingress rules exist
+PASS ingress CIDRs equal admin_cidrs
+PASS no wildcard ingress CIDR
+PASS ingress port/policy/protocol correct
+PASS sg_bastion security group planned
+PASS bastion instance planned once
+PASS instance deployed in application vSwitch
+PASS public access enabled with whitelist
+PASS instance public whitelist equals admin_cidrs
+PASS instance attaches the managed sg_bastion
+PASS plan_code cloudbastion
+PASS bandwidth multiple of 5
+PASS host groups app_hosts and data_ops
+PASS user groups ops_admin and ops_readonly
+PASS hosts attached to expected groups
+PASS users attached to expected groups
+PASS ops_readonly bound only to allowed host groups
+PASS ops_admin bound to app_hosts and data_ops
+PASS policy spec planned
+PASS policy spec requires MFA
+PASS policy spec enables command audit
+PASS policy spec enables session recording
+PASS policy spec bastion port
+PASS policy spec admin_cidrs
+PASS policy spec readonly host groups
+PASS ops_readonly file transfer disabled on app_hosts
+PASS ops_admin SSH to app_hosts
+PASS ops_admin PostgreSQL 5432 forwarding to data_ops
+PASS audit spec planned
+PASS command audit enabled
+PASS session recording enabled
+PASS audit retention >= 180 days
+PASS audit archive bucket
+PASS audit archive prefix
+PASS monthly audit archive schedule
+PASS audit archive format asr
+PASS root output bastion_policy_spec present
+PASS root output bastion_audit_spec present
+
+Summary: 38 passed, 0 failed
+
+EXIT=0

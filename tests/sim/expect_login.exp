@@ -1,0 +1,16 @@
+#!/usr/bin/expect -f
+# Drives an interactive keyboard-interactive login: password first, then the
+# TOTP verification code when PAM asks for it.
+set timeout 25
+set user $env(TARGET_USER)
+set pass $env(TARGET_PASS)
+set otp $env(TARGET_OTP)
+set host $env(TARGET_HOST)
+spawn ssh -p 60022 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o PreferredAuthentications=keyboard-interactive -o PubkeyAuthentication=no $user@$host "echo LOGIN_OK"
+expect {
+  -nocase -re "password:" { send "$pass\r"; exp_continue }
+  -nocase -re "verification code:" { send "$otp\r"; exp_continue }
+  "LOGIN_OK" { puts "RESULT=LOGIN_OK"; exit 0 }
+  -nocase -re "permission denied \\(keyboard-interactive\\)" { puts "RESULT=DENIED"; exit 2 }
+  timeout { puts "RESULT=TIMEOUT"; exit 3 }
+}

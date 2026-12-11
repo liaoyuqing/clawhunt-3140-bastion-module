@@ -1,0 +1,24 @@
+--- one operations session with three commands ---
+whoami
+pwd
+exit
+opsadmin@bastion:~$ id
+uid=1000(opsadmin) gid=1000(opsadmin) groups=1000(opsadmin)
+opsadmin@bastion:~$ whoami
+opsadmin
+opsadmin@bastion:~$ pwd
+/home/opsadmin
+opsadmin@bastion:~$ exit
+exit
+Connection to 172.17.0.5 closed.
+SESSION_EXIT=0
+--- audit list ---
+SESSION=opsadmin-1796999910-42 COMMANDS=3 RECORDING=/var/log/bastion/opsadmin-1796999910-42.typescript BYTES=427
+AUDIT_EXIT=0
+PASS audit list reports COMMANDS=3
+PASS session recording present (BYTES=427)
+PASS recording contains the executed commands
+PASS audit session id recorded: opsadmin-1796999910-42
+
+SUMMARY passed=4 failed=0
+EXIT=0

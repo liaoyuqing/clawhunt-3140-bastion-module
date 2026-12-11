@@ -1,0 +1,17 @@
+#!/bin/bash
+# Minimal audit list used by the AC3 evidence: one line per recorded session.
+LOG=/var/log/bastion
+found=0
+for f in "$LOG"/*.cmds; do
+  [ -e "$f" ] || continue
+  found=1
+  sid=$(basename "$f" .cmds)
+  n=$(grep -c . "$f" 2>/dev/null || true)
+  rec="$LOG/$sid.typescript"
+  bytes=0
+  [ -f "$rec" ] && bytes=$(stat -c %s "$rec")
+  echo "SESSION=$sid COMMANDS=$n RECORDING=$rec BYTES=$bytes"
+done
+if [ "$found" = "0" ]; then
+  echo "NO_SESSIONS"
+fi

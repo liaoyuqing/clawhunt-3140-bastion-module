@@ -1,0 +1,22 @@
+--- correct TOTP code: completed 2FA login must succeed ---
+(opsadmin@172.17.0.6) Verification code: 
+LOGIN_OK
+RESULT=LOGIN_OK
+EXIT=0
+--- wrong TOTP code: login must be denied ---
+(opsadmin@172.17.0.6) Password: 
+opsadmin@172.17.0.6: Permission denied (keyboard-interactive).
+RESULT=DENIED
+EXIT=2
+--- user without an enrolled token: login must be denied ---
+(opsnomfa@172.17.0.6) Verification code: 
+opsnomfa@172.17.0.6: Permission denied (keyboard-interactive).
+RESULT=DENIED
+EXIT=2
+
+PASS completed TOTP login succeeds (control)
+PASS wrong TOTP code denied (EXIT=2)
+PASS user without enrolled 2FA denied (EXIT=2)
+
+SUMMARY passed=3 failed=0
+EXIT=0

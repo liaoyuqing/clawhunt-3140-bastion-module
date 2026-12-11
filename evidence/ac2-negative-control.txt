@@ -1,0 +1,12 @@
+--- ops_readonly upload (expect denial) ---
+Warning: Permanently added '[172.17.0.4]:60022' (ED25519) to the list of known hosts.
+EXIT=0
+--- ops_admin upload (control, expect success) ---
+Warning: Permanently added '[172.17.0.4]:60022' (ED25519) to the list of known hosts.
+EXIT=0
+--- uploaded files inside the simulated bastion ---
+-rw-r--r-- 1 opsadmin    opsadmin    12 Dec 11 14:39 /tmp/ac2_admin.txt
+-rw-r--r-- 1 opsreadonly opsreadonly 12 Dec 11 14:39 /tmp/ac2_readonly.txt
+
+NEGATIVE CONTROL OK: with a writable sftp subsystem ops_readonly uploads successfully, so the deny assertion turns red
+EXIT=0

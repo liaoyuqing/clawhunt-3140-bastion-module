@@ -1,0 +1,16 @@
+# Local Terraform state and caches
+.terraform/
+*.tfstate
+*.tfstate.*
+tfplan
+tfplan.json
+crash.log
+.terraform.lock.hcl
+
+# OS noise
+.DS_Store
+Thumbs.db
+# Local plan artifacts (evidence/plan.json is committed on purpose)
+/envs/dev/plan.json
+/tests/negative/plan.json
+/tests/negative_cidr/plan.json

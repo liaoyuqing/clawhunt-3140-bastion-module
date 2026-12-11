@@ -1,0 +1,20 @@
+--- one operations session with three commands ---
+
+Debian GNU/Linux comes with ABSOLUTELY NO WARRANTY, to the extent
+permitted by applicable law.
+opsadmin@9333add288e5:~$ id
+uid=1000(opsadmin) gid=1000(opsadmin) groups=1000(opsadmin)
+opsadmin@9333add288e5:~$ whoami
+opsadmin
+opsadmin@9333add288e5:~$ pwd
+/home/opsadmin
+opsadmin@9333add288e5:~$ exit
+logout
+Connection to 172.17.0.5 closed.
+SESSION_EXIT=0
+--- audit list ---
+NO_SESSIONS
+AUDIT_EXIT=0
+
+NEGATIVE CONTROL OK: with AUDIT_ENABLED=0 the audit list is empty, so the command-count assertion turns red
+EXIT=0
