@@ -39,13 +39,15 @@ module "bastion" {
   audit_export_prefix   = "audit/"
   audit_export_schedule = "0 2 1 * *"
 
+  # Host addresses come from the RFC 5737 documentation ranges, like the
+  # admin CIDRs above; they are example values, not real hosts.
   app_hosts = [
-    { name = "app-01", private_address = "10.20.1.11", account_name = "ops" },
-    { name = "app-02", private_address = "10.20.1.12", account_name = "ops" },
+    { name = "app-01", private_address = "192.0.2.11", account_name = "ops" },
+    { name = "app-02", private_address = "192.0.2.12", account_name = "ops" },
   ]
 
   data_ops_hosts = [
-    { name = "pg-core", private_address = "10.20.2.21", account_name = "dba" },
+    { name = "pg-core", private_address = "203.0.113.21", account_name = "dba" },
   ]
 
   host_account_password = "fictional-host-account-password"

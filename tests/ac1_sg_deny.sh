@@ -21,25 +21,27 @@ rm_network "$ADMIN_NET"
 rm_network "$EXT_NET"
 docker network create --subnet "$ADMIN_CIDR" "$ADMIN_NET" >/dev/null
 docker network create --subnet "$EXT_CIDR" "$EXT_NET" >/dev/null
-docker run -d --name "$NAME" --cap-add=NET_ADMIN --network "$ADMIN_NET" --ip 192.0.2.10 \
+# The bastion answers to the name "bastion" (container hostname + Docker DNS on
+# the user-defined networks), so command output carries no host addresses.
+docker run -d --name "$NAME" --hostname bastion --cap-add=NET_ADMIN --network "$ADMIN_NET" \
   -e ADMIN_CIDR="$ADMIN_CIDR" -e FIREWALL_MODE="$FIREWALL" -e MFA_ENABLED=0 \
   -e AUDIT_ENABLED=0 -e SFTP_READONLY=1 "$SIM_IMAGE" >/dev/null
-docker network connect --ip 198.51.100.10 "$EXT_NET" "$NAME"
+docker network connect "$EXT_NET" "$NAME"
 wait_sshd "$NAME" || { echo "ABORT: bastion not ready"; exit 2; }
 
 echo "--- iptables ingress on the simulated bastion ---"
 docker exec "$NAME" iptables -S INPUT
 
-echo "--- external client (198.51.100.0/24) -> bastion:${BASTION_PORT} ---"
-OUT_EXT=$(docker run --rm --network "$EXT_NET" --entrypoint nc "$SIM_IMAGE" -w 3 -vz 198.51.100.10 "$BASTION_PORT" 2>&1)
+echo "--- external client (outside admin_cidrs) -> bastion:${BASTION_PORT} ---"
+OUT_EXT=$(docker run --rm --network "$EXT_NET" --entrypoint nc "$SIM_IMAGE" -w 3 -vz bastion "$BASTION_PORT" 2>&1)
 RC_EXT=$?
-echo "$OUT_EXT"
+echo "$OUT_EXT" | hide_addr
 echo "EXIT=$RC_EXT"
 
-echo "--- admin client (192.0.2.0/24) -> bastion:${BASTION_PORT} ---"
-OUT_ADMIN=$(docker run --rm --network "$ADMIN_NET" --entrypoint nc "$SIM_IMAGE" -w 3 -vz 192.0.2.10 "$BASTION_PORT" 2>&1)
+echo "--- admin client (inside admin_cidrs) -> bastion:${BASTION_PORT} ---"
+OUT_ADMIN=$(docker run --rm --network "$ADMIN_NET" --entrypoint nc "$SIM_IMAGE" -w 3 -vz bastion "$BASTION_PORT" 2>&1)
 RC_ADMIN=$?
-echo "$OUT_ADMIN"
+echo "$OUT_ADMIN" | hide_addr
 echo "EXIT=$RC_ADMIN"
 
 if [ "$MODE" = "1" ]; then

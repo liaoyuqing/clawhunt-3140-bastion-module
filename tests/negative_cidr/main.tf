@@ -25,8 +25,8 @@ module "bastion" {
   license_code = "fictional-license-code-0001"
   admin_cidrs  = ["0.0.0.0/0"]
 
-  app_hosts      = [{ name = "app-01", private_address = "10.20.1.11", account_name = "ops" }]
-  data_ops_hosts = [{ name = "pg-core", private_address = "10.20.2.21", account_name = "dba" }]
+  app_hosts      = [{ name = "app-01", private_address = "198.51.100.11", account_name = "ops" }]
+  data_ops_hosts = [{ name = "pg-core", private_address = "198.51.100.21", account_name = "dba" }]
 
   bastion_users = [
     { user_name = "ops_admin_demo", display_name = "Ops Admin (demo)", group = "ops_admin", password = "fictional-admin-password" },

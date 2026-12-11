@@ -1,14 +1,15 @@
+$ bash tests/ac2_sftp_deny.sh
 --- ops_readonly upload (expect denial) ---
-Warning: Permanently added '[172.17.0.4]:60022' (ED25519) to the list of known hosts.
+Warning: Permanently added '[bastion]:60022' (ED25519) to the list of known hosts.
 scp: dest open "/tmp/ac2_readonly.txt": Permission denied
 scp: failed to upload file /tmp/ac2_payload.txt to /tmp/ac2_readonly.txt
 EXIT=1
 --- ops_admin upload (control, expect success) ---
-Warning: Permanently added '[172.17.0.4]:60022' (ED25519) to the list of known hosts.
+Warning: Permanently added '[bastion]:60022' (ED25519) to the list of known hosts.
 EXIT=0
 --- uploaded files inside the simulated bastion ---
 ls: cannot access '/tmp/ac2_readonly.txt': No such file or directory
--rw-r--r-- 1 opsadmin opsadmin 12 Dec 11 14:38 /tmp/ac2_admin.txt
+-rw-r--r-- 1 opsadmin opsadmin 12 Dec 11 17:04 /tmp/ac2_admin.txt
 PASS ops_readonly upload rejected (EXIT=1)
 PASS denial message contains Permission denied
 PASS ops_admin upload accepted (EXIT=0)

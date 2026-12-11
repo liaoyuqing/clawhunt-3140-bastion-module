@@ -138,40 +138,5 @@
     "sg_bastion_id": {
       "sensitive": false
     }
-  },
-  "sg_bastion_ingress": [
-    {
-      "cidr_ip": "192.0.2.0/24",
-      "port_range": "60022/60022",
-      "type": "ingress",
-      "policy": "accept"
-    },
-    {
-      "cidr_ip": "203.0.113.0/24",
-      "port_range": "60022/60022",
-      "type": "ingress",
-      "policy": "accept"
-    }
-  ],
-  "instance": {
-    "vswitch_id": "vsw-fictional-app-01",
-    "enable_public_access": true,
-    "public_white_list": [
-      "192.0.2.0/24",
-      "203.0.113.0/24"
-    ],
-    "plan_code": "cloudbastion",
-    "bandwidth": "10",
-    "storage": "2",
-    "description": "memberspace-dev managed bastion"
-  },
-  "host_groups": [
-    "app_hosts",
-    "data_ops"
-  ],
-  "user_groups": [
-    "ops_admin",
-    "ops_readonly"
-  ],
-  "resource_count": 26
+  }
 }

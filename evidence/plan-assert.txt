@@ -1,4 +1,7 @@
-﻿PASS sg_bastion ingress rules exist
+$ terraform show -json tfplan > plan.json
+EXIT=0
+$ python tests/plan_assert.py --plan envs/dev/plan.json
+PASS sg_bastion ingress rules exist
 PASS ingress CIDRs equal admin_cidrs
 PASS no wildcard ingress CIDR
 PASS ingress port/policy/protocol correct
@@ -38,5 +41,4 @@ PASS root output bastion_policy_spec present
 PASS root output bastion_audit_spec present
 
 Summary: 38 passed, 0 failed
-
 EXIT=0

@@ -1,16 +1,17 @@
+$ bash tests/ac4_mfa_deny.sh
 --- correct TOTP code: completed 2FA login must succeed ---
-(opsadmin@172.17.0.6) Verification code: 
+(opsadmin@bastion) Verification code: 
 LOGIN_OK
 RESULT=LOGIN_OK
 EXIT=0
 --- wrong TOTP code: login must be denied ---
-(opsadmin@172.17.0.6) Password: 
-opsadmin@172.17.0.6: Permission denied (keyboard-interactive).
+(opsadmin@bastion) Password: 
+opsadmin@bastion: Permission denied (keyboard-interactive).
 RESULT=DENIED
 EXIT=2
 --- user without an enrolled token: login must be denied ---
-(opsnomfa@172.17.0.6) Verification code: 
-opsnomfa@172.17.0.6: Permission denied (keyboard-interactive).
+(opsnomfa@bastion) Verification code: 
+opsnomfa@bastion: Permission denied (keyboard-interactive).
 RESULT=DENIED
 EXIT=2
 

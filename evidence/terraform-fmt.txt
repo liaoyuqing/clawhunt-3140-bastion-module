@@ -1,2 +1,2 @@
-﻿
+$ terraform fmt -check -recursive
 EXIT=0

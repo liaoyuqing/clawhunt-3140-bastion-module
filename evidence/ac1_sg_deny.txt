@@ -1,14 +1,15 @@
+$ bash tests/ac1_sg_deny.sh
 --- iptables ingress on the simulated bastion ---
 -P INPUT ACCEPT
 -A INPUT -i lo -j ACCEPT
 -A INPUT -s 192.0.2.0/24 -p tcp -m tcp --dport 60022 -j ACCEPT
 -A INPUT -p tcp -m tcp --dport 60022 -j DROP
 -A INPUT -p tcp -m tcp --dport 22 -j DROP
---- external client (198.51.100.0/24) -> bastion:60022 ---
-nc: connect to 198.51.100.10 port 60022 (tcp) timed out: Operation now in progress
+--- external client (outside admin_cidrs) -> bastion:60022 ---
+nc: connect to bastion (<resolved>) port 60022 (tcp) timed out: Operation now in progress
 EXIT=1
---- admin client (192.0.2.0/24) -> bastion:60022 ---
-Connection to 192.0.2.10 60022 port [tcp/*] succeeded!
+--- admin client (inside admin_cidrs) -> bastion:60022 ---
+Connection to bastion (<resolved>) 60022 port [tcp/*] succeeded!
 EXIT=0
 PASS external client denied (EXIT=1)
 PASS external client saw timeout/refused

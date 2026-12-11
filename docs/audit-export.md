@@ -44,10 +44,10 @@
 ossutil ls oss://backups/audit/ --limited-num 20
 
 # 2) 抽查对象大小与命名（应为 asr 后缀、按月份分目录）
-ossutil stat oss://backups/audit/<yyyy-mm>/<session-id>.asr
+ossutil stat oss://backups/audit/2026-12/s-20261203-0915-7c41.asr
 
-# 3) 下载一份录像做完整性抽查
-ossutil cp oss://backups/audit/<yyyy-mm>/<session-id>.asr ./sample.asr
+# 3) 下载一份录像做完整性抽查（文件名取自上一步的审计列表）
+ossutil cp oss://backups/audit/2026-12/s-20261203-0915-7c41.asr ./sample.asr
 ```
 
 核验要点：当月对象数大于 0、对象大小非 0、命名含月份与 session id、
@@ -72,6 +72,7 @@ ossutil cp oss://backups/audit/<yyyy-mm>/<session-id>.asr ./sample.asr
 
 - 一次 3 条命令的运维会话结束后，`auditctl` 输出 `COMMANDS=3`、录像文件非空；
 - 关闭审计开关（`AUDIT_ENABLED=0`）后同一检查变红，证明断言有效；
-- 证据文件：`evidence/ac3_audit_check.txt`、`evidence/ac3_negative_control.txt`。
+- 证据文件：`evidence/ac3_audit_check.txt`、`evidence/ac3-negative-control.txt`、
+  `evidence/ac3-audit.png`、`docs/checks/ac-states.log`。
 
 云端导出（`ossutil`）与保留期核验需在客户账号执行，本交付未执行，README 已标注。

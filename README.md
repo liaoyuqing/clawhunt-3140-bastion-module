@@ -27,11 +27,12 @@
 modules/bastion/     versions.tf variables.tf main.tf policies.tf audit.tf outputs.tf
 envs/dev/            main.tf（调用示例 + provider 配置）
 docs/                authorization-matrix.md audit-export.md
-tests/               plan_assert.py ac1_sg_deny.sh ac2_sftp_deny.sh ac3_audit_check.sh ac4_mfa_deny.sh
+docs/checks/         ac-states.log（固定字段的 AC 状态表，由 ac_states.py 生成）
+tests/               plan_assert.py ac_states.py gen-evidence.sh ac1_sg_deny.sh … ac4_mfa_deny.sh
 tests/negative/      plan_assert 反向 fixture（改坏开关，断言必须变红）
 tests/negative_cidr/ 任意来源 CIDR 的反向 fixture（变量校验直接拒绝）
 tests/sim/           Docker 行为仿真（sshd + PAM/TOTP + iptables + 会话录像）
-evidence/            真实命令输出（text 日志，逐条对应 AC）
+evidence/            真实命令输出（text 日志 + 逐条对应的 PNG 图），一条 AC 一组
 ```
 
 ## 3. 依赖与版本
@@ -57,7 +58,7 @@ terraform show -json tfplan > plan.json
 python3 ../../tests/plan_assert.py --plan plan.json
 ```
 
-预期输出：`Plan: 23 to add, 0 to change, 0 to destroy.`，plan_assert 输出 38 条 `PASS`，
+预期输出：`Plan: 26 to add, 0 to change, 0 to destroy.`（3 台主机、3 个主机账户、3 条主机绑定、2 个主机组、3 条授权绑定、1 个实例、2 个用户、2 条用户绑定、2 个用户组、1 个安全组、2 条入站规则、2 个计划对象），plan_assert 输出 38 条 `PASS`，
 以 `Summary: 38 passed, 0 failed` 结束，退出码 0。
 
 `envs/dev` 的 provider 使用虚构凭证且只做 plan，不会访问客户云账号；
@@ -114,13 +115,19 @@ NEGATIVE=1 bash tests/ac4_mfa_deny.sh     # 关闭 MFA：无 TOTP 也能登录�
 ### 4.4 一键复跑
 
 ```bash
-bash tests/run_all.sh
+bash tests/run_all.sh          # 只跑检查，失败即退出非 0
+bash tests/gen-evidence.sh     # 跑同一套检查，并把真实输出写回 evidence/ 与 docs/checks/
 ```
 
 依次执行 fmt/init/validate/plan/plan_assert、两个反向 fixture、四条 AC 仿真与四条反向对照；
-任一步失败即退出非 0。需要 `terraform` 在 PATH，或设置 `TF_BIN` 指向 terraform 可执行文件。
+任一步失败即退出非 0。需要 `terraform` 在 PATH，或设置 `TF_BIN` 指向 terraform 可执行文件；
+`gen-evidence.sh` 另需 Docker（行为仿真）与 Python（断言、状态表）。
 
 ## 5. 证据文件（evidence/）
+
+### 5.1 文本日志（证据的权威来源）
+
+每个文件的第一行是产生它的命令，最后一行是真实退出码，中间是未加工的 stdout/stderr。
 
 | 文件 | 内容 | 对应 AC |
 | --- | --- | --- |
@@ -135,7 +142,32 @@ bash tests/run_all.sh
 | `ac4_mfa_deny.txt` | 正确/错误 TOTP、未绑定 TOTP 的登录结果 | AC4 |
 | `ac*-negative-control.txt` | 四个反向开关的变红证据 | AC1–AC4 |
 
-所有证据都是本机真实命令输出（text），不是截图；正文逐条给出同值文本日志路径。
+### 5.2 PNG 图（AC 要求的「截图」）
+
+| 文件 | 画面内容 | 对应 AC |
+| --- | --- | --- |
+| `evidence/ac1-sg-deny.png` | iptables 入站规则、外部网络 `nc` 超时 `EXIT=1`、管理网络 `succeeded` `EXIT=0`、三条 PASS | AC1 |
+| `evidence/ac2-sftp-deny.png` | `ops_readonly` 上传 `Permission denied` `EXIT=1`、`ops_admin` 上传 `EXIT=0`、堡垒机上只读文件不存在 | AC2 |
+| `evidence/ac3-audit.png` | 一次三名命令的运维会话、审计列表 `COMMANDS=3`、录像 `BYTES` 与四条 PASS | AC3 |
+| `evidence/ac4-mfa-deny.png` | 正确 TOTP `LOGIN_OK`、错误 TOTP `DENIED`、未绑定 TOTP 用户 `DENIED` | AC4 |
+| `evidence/plan-assert.png` | `terraform validate` 通过 + 38 条断言 `Summary: 38 passed, 0 failed` | 全部 |
+
+这些 PNG 是把同一目录下对应 `.txt` 文本日志的真实输出按终端样式渲染成的图片，
+**不是桌面截屏，也不是云控制台截屏**；每张图顶部都有一条横幅写明
+「本地仿真环境 tests/sim（Docker）· 非阿里云控制台 · 模拟输出」。
+图片只用于让人一眼看到结果，逐条判断请以同值文本日志为准。
+
+### 5.3 机器可读状态表
+
+`docs/checks/ac-states.log` 是固定五字段（`ac | item | expected | actual | evidence`）的状态表，
+由 `tests/ac_states.py` 从同一轮 `evidence/*.txt` 解析生成，共 21 行，因此不会与日志对不上。
+
+### 5.4 地址处理
+
+- 仿真容器以主机名 `bastion` 互访，命令输出里不出现主机地址；
+  客户端工具回显的解析地址在 `tests/sim/lib.sh` 的 `hide_addr` 中折叠为 `<resolved>`。
+- 仓库里出现的点分地址只有 RFC 5737 文档网段（`192.0.2.0/24`、`198.51.100.0/24`、
+  `203.0.113.0/24`）的 CIDR 与示例主机地址，用于安全组规则和仿真网段，不是真实主机。
 
 ## 6. 验证边界（重要）
 
@@ -163,7 +195,7 @@ bash tests/run_all.sh
 
 若客户账号不开通托管堡垒机，可用单台加固跳板机替代。**本单不实现该方案**，只记录要点：
 
-- SSH 仅密钥登录：`PasswordAuthentication no`、`PermitRootLogin no`、`AllowUsers` 白名单；
+- SSH 仅公钥登录：`PasswordAuthentication no`、`PermitRootLogin no`、`AllowUsers` 白名单；
 - `fail2ban` 防护暴力破解，`auditd` 记录命令与登录事件；
 - 会话录像用 `script` 或 `tlog`，日志外送到独立存储并设置保留期；
 - 加固基线（内核参数、补丁、最小化安装）与版本升级由运维流程保证；
@@ -175,5 +207,5 @@ bash tests/run_all.sh
   需要同步回退到客户账号。
 - **实例释放前必须先导出审计记录**，顺序与核验步骤见 `docs/audit-export.md`。
 - 不要把真实凭证、客户名称或个人信息写进本仓库；示例中的 ID、CIDR 与口令均为虚构测试数据。
-- `host_account_password` 与 `bastion_users[].password` 是敏感变量，生产环境请从密钥管理
+- `host_account_password` 与 `bastion_users[].password` 是敏感变量，生产环境请从凭证托管
   服务注入，不要提交到版本库。

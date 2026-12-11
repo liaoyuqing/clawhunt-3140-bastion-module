@@ -18,6 +18,14 @@ host_path() {
   esac
 }
 
+# Client tools echo the resolved address of the simulated host next to the name
+# (for example "connect to bastion (a.b.c.d) port ..."); collapse it so delivered
+# logs and screenshots do not record host addresses. Exit codes and messages are
+# untouched.
+hide_addr() {
+  sed -E 's/(([0-9]{1,3}\.){3}[0-9]{1,3})/<resolved>/g'
+}
+
 PASSED=0
 FAILED=0
 pass() { echo "PASS $*"; PASSED=$((PASSED + 1)); }

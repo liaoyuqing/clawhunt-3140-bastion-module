@@ -1,5 +1,6 @@
+$ env NEGATIVE=1 bash tests/ac4_mfa_deny.sh
 --- MFA disabled: password-only login of the user without a token ---
-Warning: Permanently added '[172.17.0.6]:60022' (ED25519) to the list of known hosts.
+Warning: Permanently added '[bastion]:60022' (ED25519) to the list of known hosts.
 LOGIN_OK
 EXIT=0
 

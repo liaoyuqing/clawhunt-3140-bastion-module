@@ -13,14 +13,13 @@ MFA=1
 
 ensure_image
 rm_container "$NAME"
-docker run -d --name "$NAME" --cap-add=NET_ADMIN -e FIREWALL_MODE=open -e MFA_ENABLED="$MFA" \
+docker run -d --name "$NAME" --hostname bastion --cap-add=NET_ADMIN -e FIREWALL_MODE=open -e MFA_ENABLED="$MFA" \
   -e AUDIT_ENABLED=0 -e SFTP_READONLY=1 "$SIM_IMAGE" >/dev/null
 wait_sshd "$NAME" || { echo "ABORT: bastion not ready"; exit 2; }
-IP=$(container_ip "$NAME")
 
 if [ "$MODE" = "1" ]; then
   echo "--- MFA disabled: password-only login of the user without a token ---"
-  OUT=$(docker exec "$NAME" sshpass -p nomfa-demo-pass ssh -p "$BASTION_PORT" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o PreferredAuthentications=password -o PubkeyAuthentication=no "opsnomfa@${IP}" "echo LOGIN_OK" 2>&1)
+  OUT=$(docker exec "$NAME" sshpass -p nomfa-demo-pass ssh -p "$BASTION_PORT" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o PreferredAuthentications=password -o PubkeyAuthentication=no "opsnomfa@bastion" "echo LOGIN_OK" 2>&1)
   RC=$?
   echo "$OUT"
   echo "EXIT=$RC"
@@ -37,19 +36,19 @@ SECRET=$(docker exec "$NAME" head -1 /home/opsadmin/.google_authenticator | tr -
 OTP=$(docker exec "$NAME" python3 /usr/local/bin/totp.py "$SECRET" | tr -d "\r\n")
 
 echo "--- correct TOTP code: completed 2FA login must succeed ---"
-OUT_OK=$(docker exec -e TARGET_USER=opsadmin -e TARGET_PASS=admin-demo-pass -e TARGET_OTP="$OTP" -e TARGET_HOST="$IP" "$NAME" expect -f /usr/local/bin/expect_login.exp 2>&1)
+OUT_OK=$(docker exec -e TARGET_USER=opsadmin -e TARGET_PASS=admin-demo-pass -e TARGET_OTP="$OTP" -e TARGET_HOST=bastion "$NAME" expect -f /usr/local/bin/expect_login.exp 2>&1)
 RC_OK=$?
 echo "$OUT_OK" | tail -3
 echo "EXIT=$RC_OK"
 
 echo "--- wrong TOTP code: login must be denied ---"
-OUT_BAD=$(docker exec -e TARGET_USER=opsadmin -e TARGET_PASS=admin-demo-pass -e TARGET_OTP=000000 -e TARGET_HOST="$IP" "$NAME" expect -f /usr/local/bin/expect_login.exp 2>&1)
+OUT_BAD=$(docker exec -e TARGET_USER=opsadmin -e TARGET_PASS=admin-demo-pass -e TARGET_OTP=000000 -e TARGET_HOST=bastion "$NAME" expect -f /usr/local/bin/expect_login.exp 2>&1)
 RC_BAD=$?
 echo "$OUT_BAD" | tail -3
 echo "EXIT=$RC_BAD"
 
 echo "--- user without an enrolled token: login must be denied ---"
-OUT_NOMFA=$(docker exec -e TARGET_USER=opsnomfa -e TARGET_PASS=nomfa-demo-pass -e TARGET_OTP="$OTP" -e TARGET_HOST="$IP" "$NAME" expect -f /usr/local/bin/expect_login.exp 2>&1)
+OUT_NOMFA=$(docker exec -e TARGET_USER=opsnomfa -e TARGET_PASS=nomfa-demo-pass -e TARGET_OTP="$OTP" -e TARGET_HOST=bastion "$NAME" expect -f /usr/local/bin/expect_login.exp 2>&1)
 RC_NOMFA=$?
 echo "$OUT_NOMFA" | tail -3
 echo "EXIT=$RC_NOMFA"

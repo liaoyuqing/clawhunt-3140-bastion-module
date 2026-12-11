@@ -13,13 +13,12 @@ AUDIT=1
 
 ensure_image
 rm_container "$NAME"
-docker run -d --name "$NAME" --cap-add=NET_ADMIN -e FIREWALL_MODE=open -e MFA_ENABLED=0 \
+docker run -d --name "$NAME" --hostname bastion --cap-add=NET_ADMIN -e FIREWALL_MODE=open -e MFA_ENABLED=0 \
   -e AUDIT_ENABLED="$AUDIT" -e SFTP_READONLY=1 "$SIM_IMAGE" >/dev/null
 wait_sshd "$NAME" || { echo "ABORT: bastion not ready"; exit 2; }
-IP=$(container_ip "$NAME")
 
 echo "--- one operations session with three commands ---"
-OUT_SESSION=$(docker exec "$NAME" bash -c "printf 'id\nwhoami\npwd\nexit\n' | sshpass -p admin-demo-pass ssh -p $BASTION_PORT -tt -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o PreferredAuthentications=password -o PubkeyAuthentication=no opsadmin@$IP" 2>&1)
+OUT_SESSION=$(docker exec "$NAME" bash -c "printf 'id\nwhoami\npwd\nexit\n' | sshpass -p admin-demo-pass ssh -p $BASTION_PORT -tt -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o PreferredAuthentications=password -o PubkeyAuthentication=no opsadmin@bastion" 2>&1)
 RC_SESSION=$?
 echo "$OUT_SESSION" | tail -12
 echo "SESSION_EXIT=$RC_SESSION"

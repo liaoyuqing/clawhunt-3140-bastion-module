@@ -1,11 +1,12 @@
+$ env NEGATIVE=1 bash tests/ac1_sg_deny.sh
 --- iptables ingress on the simulated bastion ---
 -P INPUT ACCEPT
 -A INPUT -j ACCEPT
---- external client (198.51.100.0/24) -> bastion:60022 ---
-Connection to 198.51.100.10 60022 port [tcp/*] succeeded!
+--- external client (outside admin_cidrs) -> bastion:60022 ---
+Connection to bastion (<resolved>) 60022 port [tcp/*] succeeded!
 EXIT=0
---- admin client (192.0.2.0/24) -> bastion:60022 ---
-Connection to 192.0.2.10 60022 port [tcp/*] succeeded!
+--- admin client (inside admin_cidrs) -> bastion:60022 ---
+Connection to bastion (<resolved>) 60022 port [tcp/*] succeeded!
 EXIT=0
 
 NEGATIVE CONTROL OK: with FIREWALL_MODE=open the external client connects, so the deny assertion turns red
